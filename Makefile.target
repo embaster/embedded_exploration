@@ -1,0 +1,16 @@
+# ====================================================================
+# Target Device Specifics
+#
+# This file defines variables specific to the target microcontroller
+# and development board.
+# ====================================================================
+
+# Toolchain prefix
+PREFIX := arm-none-eabi-
+
+# Target-specific compiler and assembler flags for the Cortex-M4 core
+MCU_ARCH_FLAGS := -mcpu=cortex-m4 -mthumb
+
+# OpenOCD configuration file for the target board.
+# Assumes the file is in the project root.
+OPENOCD_CFG := openocd-nrf52.cfg

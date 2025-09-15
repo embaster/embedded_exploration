@@ -1,0 +1,67 @@
+# ====================================================================
+# Generic Makefile Rules
+#
+# This file provides common, reusable Make targets for building,
+# flashing, and debugging embedded projects. It is intended to be
+# included from a project-specific Makefile.
+# ====================================================================
+
+# Toolchain executables
+CC := $(PREFIX)gcc
+AS := $(PREFIX)as
+LD := $(PREFIX)ld
+OBJCOPY := $(PREFIX)objcopy
+OBJDUMP := $(PREFIX)objdump
+SIZE := $(PREFIX)size
+
+# Default build directory
+BUILD_DIR ?= build
+
+# --- Generic Targets ---
+
+.PHONY: all flash debug clean size disasm
+
+all: $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET).bin
+
+# Create hex file
+$(BUILD_DIR)/$(TARGET).hex: $(BUILD_DIR)/$(TARGET).elf
+	@echo "  OBJCOPY $(notdir $@)"
+	@$(OBJCOPY) -O ihex $< $@
+
+# Create binary file
+$(BUILD_DIR)/$(TARGET).bin: $(BUILD_DIR)/$(TARGET).elf
+	@echo "  OBJCOPY $(notdir $@)"
+	@$(OBJCOPY) -O binary $< $@
+
+# Show size information
+size: $(BUILD_DIR)/$(TARGET).elf
+	@echo "--- Program Size ---"
+	@$(SIZE) $<
+	@echo "--------------------"
+
+# Create a disassembly file
+disasm: $(BUILD_DIR)/$(TARGET).elf
+	@$(OBJDUMP) -d $< > $(BUILD_DIR)/$(TARGET).dis
+	@echo "Disassembly written to $(BUILD_DIR)/$(TARGET).dis"
+
+# Flash the target device using OpenOCD
+flash: $(BUILD_DIR)/$(TARGET).elf
+	@echo "Flashing target with OpenOCD..."
+	@openocd -f ../$(OPENOCD_CFG) -c "program $< verify reset exit"
+
+# Start a GDB debug session
+debug: $(BUILD_DIR)/$(TARGET).elf
+	@echo "Starting GDB debug session..."
+	@openocd -f ../$(OPENOCD_CFG) & \
+	$(PREFIX)gdb $< -ex "target extended-remote :3333"
+
+# Clean the build directory
+clean:
+	@echo "Cleaning build directory..."
+	@rm -rf $(BUILD_DIR)
+
+# --- Utility ---
+
+# Create build directory if it doesn't exist
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
